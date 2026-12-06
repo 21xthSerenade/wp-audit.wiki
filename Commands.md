@@ -1,15 +1,15 @@
 # Commands
 
-The full command reference for wp-audit v1.1.0. Run `wp-audit --help` for the same list on your machine. Every command listed here is implemented — no stubs left.
+The full command reference for wp-audit v1.2.0. Run `wp-audit --help` for the same list on your machine. Every command listed here is real — there are no stubs left: `wp-audit sync` is file-based export/import (see below), `wp-audit update-db` refreshes the corpus, and `wp-audit watch` checks watched slugs for new versions and disclosures.
 
 ## Audits
 
 ```sh
 wp-audit <slug>                        # full audit: fetch → static → dynamic → verdict → report
 wp-audit theme <slug>                  # theme audit (same flow, theme data sources)
-wp-audit <path-to-zip>                 # audit a local plugin/theme zip (same flow; slug/kind/version derived from the zip)
+wp-audit <path-to-zip>                 # audit a local plugin/theme zip (same flow; slug/kind/version read from the zip headers)
 wp-audit --zip <path>                  # same, explicit flag
-wp-audit --url <url>                   # audit a zip from a direct download URL (Google Drive share links are normalised)
+wp-audit --url <url>                   # audit a zip from a direct download URL (Google Drive share links converted automatically)
 wp-audit --static-only <slug>          # static-only — no dynamic phase, no lab
 wp-audit --dry-run <slug>              # audit plan without executing anything
 wp-audit --quiet <slug>                # log to file only, not to screen
@@ -17,7 +17,7 @@ wp-audit --offline <slug>              # cached data only, no network
 wp-audit --max-time 30m <slug>         # time-box the audit (30m | 2h | 90s); checkpoints + stops cleanly
 wp-audit --tactics 20000 <slug>        # tactic budget (1–132,125; default 50,000)
 wp-audit --tactics max <slug>          # tactic budget = 132,125
-wp-audit --preset quick|full|deep <slug>  # audit preset: budget + vector set (overrides --tactics for this run)
+wp-audit --preset quick|full|deep <slug>  # audit preset: budget + vector set (overrides --tactics for the budget)
 #   quick = 10,000 tactics, core vectors only; full = 50,000 tactics, default vectors;
 #   deep = 132,125 tactics, all vectors. The interactive menu asks for a preset
 #   at the end of the audit flow instead of a tactics number.
@@ -70,7 +70,7 @@ wp-audit ledger show <n>
 wp-audit hunt [--category <low|medium|high|critical>] [--count <n>] [--re-audit]   # COLD shortlist
 wp-audit stats                         # scoreboard (audits, findings per severity, parked, credits)
 wp-audit portfolio                     # all lab-confirmed findings + changelog credits in one file
-wp-audit disclose <slug> <audit-dir>   # vendor disclosure draft (email, fix suggestion, 90 days, credits)
+wp-audit disclose <slug> <audit-dir>   # vendor disclosure draft (email, fix suggestion, 90 days, credit)
 wp-audit credit add <slug> <ver> "<note>"   # record a changelog credit
 wp-audit credit list
 wp-audit watchlist add <slug> "<note>" # weak candidates, re-test on new releases
@@ -84,14 +84,14 @@ wp-audit submissions update <id> --status <status> [--report-id <id>] [--cvss <s
 wp-audit submissions summary  # counts by status + rejection-rate hint for the Patchstack cooldown rule
 wp-audit autopilot --category high --count 5  # hunt → queue → 4-stage audit → retest → notify
 wp-audit digest                        # daily digest (hunt summary — schedulable via cron)
-wp-audit round-report [audits-dir] [--out <file>] [--ledger <path>] [--title <text>]   # one summary file for a whole round
+wp-audit round-report [audits-dir] [--out <file>] [--ledger <path>] [--title <text>]   # one summary markdown for a whole round (per-target verdict, confirmed by severity, parked, clean)
 ```
 
-Ledger rule: the ledger is a parking lot, not a retest queue — retesting parked findings is the hunt's job (`wp-audit hunt --re-audit`), not the ledger's.
+Ledger rule: the ledger is a parking lot, not a retest queue — retesting parked findings is the hunter's own job during a hunt. The ledger starts EMPTY before a hunt.
 
-Submission tracker: `wp-audit submissions` ships empty — no submission records are bundled with the tool. `summary` is honest about that: with zero records it reports "no submissions recorded yet" instead of inventing a rejection rate.
+Submission tracker: `wp-audit submissions` ships empty — no submission records are bundled with the tool. Records live only in the user's own local state file (`~/.config/wp-audit/submissions.json`, mode 0600); the user adds and edits them manually. The summary shows counts by status and the rejection rate over decided reports (accepted + rejected; duplicates excluded) — at 50% or more with at least 10 decided reports, Patchstack applies a one-month cooldown.
 
-Hunt dedupe: slugs already audited at the latest released version are skipped (reason listed in the output) — the hunt only surfaces targets with work left to do.
+Hunt dedupe: slugs already audited at the latest released version are skipped (reason listed in the shortlist file under "Skipped by hunt dedupe", and the freed slot is backfilled from the pool); a newer version since the last audit makes the slug a re-audit candidate. `--re-audit` includes already-audited slugs anyway. If the version fetch fails, the candidate is included with a note — never silently skipped.
 
 ## HackerOne & bounty helpers
 
@@ -102,7 +102,7 @@ wp-audit bounty <program> <severity>               # bounty ESTIMATE only, not a
 wp-audit bounty automattic critical --cvss 9.8
 ```
 
-HackerOne mode in wp-audit covers WordPress plugins that run in the local lab only (example: Automattic plugins) — it does not cover WordPress core, wordpress.com, or Automattic's web properties. `wp-audit h1-ready` warns you when the target is out of scope for this mode.
+HackerOne mode in wp-audit covers WordPress plugins that run in the local lab only (example: Automattic). Other programs (Airbnb, PayPal, Shopify, GitLab, and any non-WordPress target) are automatically rejected.
 
 ## Lab
 
@@ -132,7 +132,7 @@ wp-audit selftest                    # installation, dependencies, tools, lab, t
 wp-audit telegram test               # test Telegram notification (auto-deletes)
 wp-audit notify test                 # same, via the notify path
 wp-audit doctor                      # 9-check headless CLI self-test (no lab, no execution)
-wp-audit doctor --update-manifest    # regenerate data/integrity.json after a probe-library / CVE-content change
+wp-audit doctor --update-manifest    # regenerate data/integrity.json after a probe-library / CVE-corpus update
 wp-audit clean --dry-run
 wp-audit clean --older-than 30
 wp-audit backup                      # back up state
@@ -140,20 +140,19 @@ wp-audit --version
 wp-audit --help
 ```
 
-## GUI (local only)
+## Web GUI (local only)
 
 ```sh
-wp-audit gui [PORT]      # start the GUI on 127.0.0.1:8765 (default), open it in a browser
-wp-audit gui --port 9000 # custom port
+wp-audit gui                 # start the local GUI on http://127.0.0.1:8765
+wp-audit gui --port 9000     # same, on another local port
 ```
 
-The GUI (http://127.0.0.1:8765 by default) is local-only — it binds to localhost, never 0.0.0.0, and every mutating action (start audit, delete, settings change) requires a per-session token shown in the terminal at startup. The GUI reads and writes the same state files as the CLI, so both stay in sync.
+The GUI is a stdlib-only web server for the same CLI underneath it — dashboard, audit runner with a live log, results browser, ledger, hunt queue with a Shortlist builder (install-category picker, cold/type/severity filters, per-candidate profile chips, add to queue grouped by detected profile), lab, corpus & update-db, and settings. It reads and writes the same files as the CLI (`audits/`, `results-<slug>/`, ledger, queue state, `config.yaml`), so CLI and GUI stay in sync by construction. It binds `127.0.0.1` only and never exposes the lab or any secret; the lab safety lock still applies. Settings: `gui.port` (default 8765), `gui.theme` (`dark` default / `light`).
 
 ## Sync (file-based, no server)
 
 ```sh
 wp-audit sync export wp-audit-state.tar.gz
-wp-audit sync import wp-audit-state.tar.gz
 ```
 
-Sync is file-based: `export` packs state into a tar.gz you move yourself (USB, cloud drive, `scp`); `import` unpacks it on the other machine. There is no server and no account — the file is the transport.
+Multi-device sync is file-based export/import: `sync export` writes a state bundle (hunt state, watchlist, sessions, notes, credits, todo list, audits index, non-secret config — never audit dirs, results folders, or secrets), and `sync import` merges it, never silently overwriting newer local state. Network/server sync stays out of scope: it needs a server, and none exists.
