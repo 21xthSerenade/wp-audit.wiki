@@ -1,15 +1,15 @@
 # Commands
 
-The full command reference for wp-audit v1.1.0. Run `wp-audit --help` for the same list on your machine. The only command still an honest stub is `wp-audit sync` (multi-device sync needs a server, and none exists — it answers with a clear message, not fake results).
+The full command reference for wp-audit v1.1.0. Run `wp-audit --help` for the same list on your machine. Every command listed here is implemented — no stubs left.
 
 ## Audits
 
 ```sh
 wp-audit <slug>                        # full audit: fetch → static → dynamic → verdict → report
 wp-audit theme <slug>                  # theme audit (same flow, theme data sources)
-wp-audit <path-to-zip>                 # audit a local plugin/theme zip (same flow; slug/kind/version auto-detected)
+wp-audit <path-to-zip>                 # audit a local plugin/theme zip (same flow; slug/kind/version derived from the zip)
 wp-audit --zip <path>                  # same, explicit flag
-wp-audit --url <url>                   # audit a zip from a direct download URL (Google Drive share links are auto-converted)
+wp-audit --url <url>                   # audit a zip from a direct download URL (Google Drive share links are normalised)
 wp-audit --static-only <slug>          # static-only — no dynamic phase, no lab
 wp-audit --dry-run <slug>              # audit plan without executing anything
 wp-audit --quiet <slug>                # log to file only, not to screen
@@ -17,7 +17,7 @@ wp-audit --offline <slug>              # cached data only, no network
 wp-audit --max-time 30m <slug>         # time-box the audit (30m | 2h | 90s); checkpoints + stops cleanly
 wp-audit --tactics 20000 <slug>        # tactic budget (1–132,125; default 50,000)
 wp-audit --tactics max <slug>          # tactic budget = 132,125
-wp-audit --preset quick|full|deep <slug>  # audit preset: budget + vector set (overrides --tactics for budget)
+wp-audit --preset quick|full|deep <slug>  # audit preset: budget + vector set (overrides --tactics for this run)
 #   quick = 10,000 tactics, core vectors only; full = 50,000 tactics, default vectors;
 #   deep = 132,125 tactics, all vectors. The interactive menu asks for a preset
 #   at the end of the audit flow instead of a tactics number.
@@ -78,20 +78,20 @@ wp-audit watchlist check
 wp-audit watchlist list
 wp-audit guard learn <slug> <id> "<reason>"  # mark a false positive so re-audits skip it
 wp-audit guard list <slug>
-wp-audit submissions add --slug <slug> --plugin-version <ver> --class <class> --cvss <score>  # record a submission
+wp-audit submissions add --slug <slug> --plugin-version <ver> --class <class> --cvss <score>  # record a Patchstack submission
 wp-audit submissions list [--status <status>] [--slug <slug>]
 wp-audit submissions update <id> --status <status> [--report-id <id>] [--cvss <score>] [--notes "<text>"]
 wp-audit submissions summary  # counts by status + rejection-rate hint for the Patchstack cooldown rule
 wp-audit autopilot --category high --count 5  # hunt → queue → 4-stage audit → retest → notify
 wp-audit digest                        # daily digest (hunt summary — schedulable via cron)
-wp-audit round-report [audits-dir] [--out <file>] [--ledger <path>] [--title <text>]   # one summary report per round
+wp-audit round-report [audits-dir] [--out <file>] [--ledger <path>] [--title <text>]   # one summary file for a whole round
 ```
 
-Ledger rule: the ledger is a parking lot, not a retest queue — retesting parked findings is the hunt's job, not the ledger's.
+Ledger rule: the ledger is a parking lot, not a retest queue — retesting parked findings is the hunt's job (`wp-audit hunt --re-audit`), not the ledger's.
 
-Submission tracker: `wp-audit submissions` ships empty — no submission records are bundled with the repo.
+Submission tracker: `wp-audit submissions` ships empty — no submission records are bundled with the tool. `summary` is honest about that: with zero records it reports "no submissions recorded yet" instead of inventing a rejection rate.
 
-Hunt dedupe: slugs already audited at the latest released version are skipped (reason listed in the output) — the hunt finds fresh targets, not repeats.
+Hunt dedupe: slugs already audited at the latest released version are skipped (reason listed in the output) — the hunt only surfaces targets with work left to do.
 
 ## HackerOne & bounty helpers
 
@@ -102,7 +102,7 @@ wp-audit bounty <program> <severity>               # bounty ESTIMATE only, not a
 wp-audit bounty automattic critical --cvss 9.8
 ```
 
-HackerOne mode in wp-audit covers WordPress plugins that run in the local lab only (example: Automattic plugins). If your target isn't covered, the command says so.
+HackerOne mode in wp-audit covers WordPress plugins that run in the local lab only (example: Automattic plugins) — it does not cover WordPress core, wordpress.com, or Automattic's web properties. `wp-audit h1-ready` warns you when the target is out of scope for this mode.
 
 ## Lab
 
@@ -132,7 +132,7 @@ wp-audit selftest                    # installation, dependencies, tools, lab, t
 wp-audit telegram test               # test Telegram notification (auto-deletes)
 wp-audit notify test                 # same, via the notify path
 wp-audit doctor                      # 9-check headless CLI self-test (no lab, no execution)
-wp-audit doctor --update-manifest    # regenerate data/integrity.json after a probe-library / CVE-corpus change
+wp-audit doctor --update-manifest    # regenerate data/integrity.json after a probe-library / CVE-content change
 wp-audit clean --dry-run
 wp-audit clean --older-than 30
 wp-audit backup                      # back up state
@@ -140,19 +140,20 @@ wp-audit --version
 wp-audit --help
 ```
 
-## Web GUI (local only)
+## GUI (local only)
 
 ```sh
-wp-audit web --open [PORT]      # start the GUI on 127.0.0.1:8765 (default), open it in a browser
-wp-audit web --port 9000 --open # custom port
+wp-audit gui [PORT]      # start the GUI on 127.0.0.1:8765 (default), open it in a browser
+wp-audit gui --port 9000 # custom port
 ```
 
-The GUI (http://127.0.0.1:8765 by default) is local-only — it binds to localhost, never 0.0.0.0, and has no login. It has the same audit flow as the CLI, plus **Audit log** (every audit run, its log, and its `report.md`) and **Settings** tabs. The log viewer prints to your browser console when you click the **Console** button on the logs tab. A live terminal (xterm.js) is included for the CLI output.
+The GUI (http://127.0.0.1:8765 by default) is local-only — it binds to localhost, never 0.0.0.0, and every mutating action (start audit, delete, settings change) requires a per-session token shown in the terminal at startup. The GUI reads and writes the same state files as the CLI, so both stay in sync.
 
-## Still stub (honest — no fake results)
+## Sync (file-based, no server)
 
 ```sh
 wp-audit sync export wp-audit-state.tar.gz
+wp-audit sync import wp-audit-state.tar.gz
 ```
 
-Multi-device sync genuinely needs a server, and none exists — the command answers with a clear message, not a fake result.
+Sync is file-based: `export` packs state into a tar.gz you move yourself (USB, cloud drive, `scp`); `import` unpacks it on the other machine. There is no server and no account — the file is the transport.
