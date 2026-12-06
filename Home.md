@@ -4,9 +4,9 @@
 
 `wp-audit <slug>` runs the full flow — **fetch → static → dynamic (lab) → verdict → report** — with every piece of audit knowledge embedded as code + local data files. A finding only becomes a submission candidate when it is **lab-confirmed, substantive, and passes a strict gate**. The tool never submits anything on its own, never contacts vendors, and never touches a live site.
 
-## Live counts (v1.1.0)
+## Live counts (v1.2.0)
 
-All counts are computed from the data files at startup, never hardcoded. Verify them any time with `wp-audit info`.
+All counts are computed from the data files at startup, never hardcoded. Verify them any time with `wp-audit doctor`.
 
 | Knowledge | Count |
 |---|---|
@@ -24,7 +24,7 @@ All counts are computed from the data files at startup, never hardcoded. Verify 
 - [Quickstart](Quickstart.md) — install and run your first audit in 3 commands.
 - [Commands](Commands.md) — the full command reference.
 - [Audit stages](Audit-stages.md) — the 4-stage pipeline, files, and result folders.
-- [CVE mining & update-db](CVE-mining-and-update-db.md) — the live corpus, tiers, and the real `update-db` behaviour.
+- [CVE mining & update-db](CVE-mining-and-update-db.md) — the live corpus, tiers, and the real `update-db` command.
 - [Lab setup](Lab-setup.md) — the local WordPress lab: check → install → verify → start.
 - [Settings](Settings.md) — severity focus, language, rate limit, auto-delete.
 - [Contributing](Contributing.md) — add audit knowledge as data, no Python needed.
