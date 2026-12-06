@@ -4,27 +4,27 @@
 
 `wp-audit <slug>` runs the full flow — **fetch → static → dynamic (lab) → verdict → report** — with every piece of audit knowledge embedded as code + local data files. A finding only becomes a submission candidate when it is **lab-confirmed, substantive, and passes a strict gate**. The tool never submits anything on its own, never contacts vendors, and never touches a live site.
 
-## Live counts (v0.1.0)
+## Live counts (v1.1.0)
 
 All counts are computed from the data files at startup, never hardcoded. Verify them any time with `wp-audit doctor`.
 
 | Knowledge | Count |
 |---|---|
 | External tools (Stage 3) | 36 |
-| Dynamic probes (one curl each) | 39 |
-| Exploit templates | 4,770 |
-| Distinct payloads | 80 |
+| Dynamic probes (one curl each) | 4,393 |
+| Exploit templates | 134,400 |
+| Distinct payloads | 1,517 |
 | Unique tactics (mutation engine) | 132,125 |
-| Attack vectors | 74 |
+| Attack vectors | 77 |
 | Skills codified as data | 35 (1,941 checklist items) |
-| CVEs mined into the repo | 0 — see [CVE mining & update-db](CVE-mining-and-update-db.md) |
+| CVEs mined into the repo | 23,287 — see [CVE mining & update-db](CVE-mining-and-update-db.md) |
 
 ## Pages
 
 - [Quickstart](Quickstart.md) — install and run your first audit in 3 commands.
 - [Commands](Commands.md) — the full command reference.
 - [Audit stages](Audit-stages.md) — the 4-stage pipeline, files, and result folders.
-- [CVE mining & update-db](CVE-mining-and-update-db.md) — what exists today, what is upcoming.
+- [CVE mining & update-db](CVE-mining-and-update-db.md) — the live corpus, tiers, and the real `update-db` command.
 - [Lab setup](Lab-setup.md) — the local WordPress lab: check → install → verify → start.
 - [Settings](Settings.md) — severity focus, language, rate limit, auto-delete.
 - [Contributing](Contributing.md) — add audit knowledge as data, no Python needed.
@@ -44,4 +44,4 @@ All counts are computed from the data files at startup, never hardcoded. Verify 
 - Repository: https://github.com/21xthSerenade/wp-audit
 - README: https://github.com/21xthSerenade/wp-audit/blob/main/README.md
 - Contributing guide: https://github.com/21xthSerenade/wp-audit/blob/main/CONTRIBUTING.md
-- License: MIT
+- License: Apache 2.0
