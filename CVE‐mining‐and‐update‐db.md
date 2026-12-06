@@ -1,0 +1,37 @@
+# CVE mining & update-db
+
+**Status: live — the pipeline is built and the corpus is merged.**
+
+## The goal
+
+Mine **every public WordPress CVE** and encode each one as probes + payloads + exploits, with the CVE ID kept as provenance, so audits test real historical bug classes instead of only hand-written patterns.
+
+## What is done
+
+- **Sources merged:** NVD API 2.0 (keywordSearch=wordpress, 23,528 records) and WPVulnerability (1,541 records across 28 audited-target slugs), deduplicated by CVE ID into the shipped snapshot `data/cve_corpus.sqlite3.gz.b64` (4 chunk files `.part00`–`.part03`, decoded + unpacked automatically on first use) — **23,612 records, 23,287 real CVE IDs** (325 records have only a Patchstack/WPScan/Wordfence ID and are stored under a stable `WPV-` id). WPScan, Patchstack DB, Wordfence, ExploitDB and GitHub Advisory DB are recorded as sources on the merged rows; see `data/cve_sources.json`.
+- **Tiering applied:** Tier A (857 — a public proof of concept exists) become full probes; Tier B (1,741 — bug class + endpoint/parameter known) become template probes; Tier C (21,014 — minimal description only) are checklist entries, never fabricated probes.
+- **The merge pipeline** (`wpaudit/cve_corpus.py`): parses NVD pages + WPVuln files, classifies each entry (plugin slug, bug class, endpoint, parameter, severity, affected versions), dedups by CVE ID, stores the corpus in SQLite and streams it — never all in RAM.
+- **The real `wp-audit update-db` command** (`wpaudit/updatedb.py`): `wp-audit update-db` reports data-file ages + corpus counts; `--refresh` fetches fresh NVD pages (free API key from env `NVD_API_KEY` raises the rate limit), rebuilds the corpus in a temp file, carries over WPVuln rows, and swaps it in only on success; `--refresh --offline` verifies the shipped snapshot with no network. A failed fetch keeps the old corpus and reports the error — it never pretends a refresh happened.
+- **Thousands-scale libraries:** 4,163 probes (39 hand-written + 1,479 CVE-mined + 2,640 entry-point matrix + 5 hand-curated CVE-class probes), 1,517 distinct payloads (12 sink contexts + a CVE-mined entry), 50,400 exploits (62 templates x contexts x expanded slot values).
+- **Existing CVE commands work:** `wp-audit cve-probes <slug>` (probes derived from historical CVEs) and `wp-audit cve-retest <slug>` (verify historical CVE fixes in code + re-probe) already run against the historical CVE data the fetcher records. The hint extractor in `wpaudit/cve_probe.py` now also filters stopwords out of parameter hints, so hints only carry plausible identifiers.
+
+## Honest numbers
+
+Live counts, computed from the repo's data files:
+
+| Knowledge | Count |
+|---|---|
+| Dynamic probes | 4,163 |
+| Distinct payloads | 1,517 |
+| Exploit templates | 50,400 |
+| CVEs mined into the repo | **23,287** |
+
+## Related commands
+
+```sh
+wp-audit cve-probes <slug>    # probes derived from historical CVEs
+wp-audit cve-retest <slug>    # verify historical CVE fixes in code + re-probe
+wp-audit update-db            # data-file ages + corpus counts
+wp-audit update-db --refresh  # fetch fresh NVD data, rebuild the corpus
+wp-audit update-db --refresh --offline  # verify the shipped snapshot, no network
+```
