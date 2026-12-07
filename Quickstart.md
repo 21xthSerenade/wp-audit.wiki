@@ -8,7 +8,7 @@ Get from a fresh machine to your first audit in three commands.
 curl -fsSL https://raw.githubusercontent.com/21xthSerenade/wp-audit/master/scripts/install.sh | bash
 ```
 
-The installer detects your Linux distribution, checks python3 + git, clones (or updates) the repo to `~/wp-audit`, and links `wp-audit` into `~/bin`.
+The installer detects your Linux distribution, checks python3 + git, clones (or updates) the repo to `~/wp-audit`, symlinks `wp-audit` into `~/bin`, then runs `scripts/install-tools.sh --check` (check only — tools are not installed automatically; add `--with-tools` for a full install). It asks for confirmation before overwriting an old installation.
 
 Prefer manual setup?
 
@@ -21,7 +21,7 @@ mkdir -p ~/bin
 ln -sf ~/wp-audit/wp-audit ~/bin/wp-audit
 ```
 
-Requirements: **Python 3.8+ (stdlib only, no external dependencies)**, MariaDB/MySQL + PHP for the lab, and optionally `nmap`, `wpscan`, `nuclei`, `ffuf`, `sqlmap` for Stage 3 (install with `wp-audit install-tools`).
+Requirements: **Python 3.8+ (stdlib only, no external dependencies)**, MariaDB/MySQL + PHP for the local WordPress lab, and `git` + `curl` for setup. Any Linux works: Ubuntu, Debian, Kali, a VM, or a server.
 
 ## 2. First-time setup
 
@@ -29,7 +29,7 @@ Requirements: **Python 3.8+ (stdlib only, no external dependencies)**, MariaDB/M
 wp-audit init
 ```
 
-The wizard walks through lab setup, Telegram notifications (optional), severity focus, and the WPSCan API key (optional — the tool runs fine without it).
+The wizard walks through lab setup, Telegram notifications (optional), severity focus, and the WPScan token (optional — without one, WPScan is auto-skipped, never an error).
 
 ## 3. Start the lab, then audit
 
@@ -54,7 +54,7 @@ audits/redirection-5.10.1/
   progress.log    # step-by-step verbose log (simple English)
 ```
 
-If there are findings, per-finding evidence lands in `results-redirection/` (one folder per severity). Reports go to `reports/`. A draft submission template (if any finding passes the gate) is written to `submissions/`.
+If there are findings, per-finding evidence lands in `results-redirection/` (one folder per severity, one subfolder per finding: `poc.md`, `documentation.md`, `manual-test.md`, `technique.md`, `patchstack-draft.md`). **No `results-<slug>/` folder means 0 findings — the audit was clean.**
 
 ## No lab yet?
 
