@@ -14,7 +14,7 @@ All counts are computed from the data files at startup, never hardcoded. Verify 
 | Dynamic probes (one curl each) | 8,798 |
 | Exploit templates | 134,400 |
 | Distinct payloads | 1,517 |
-| Unique tactics (mutation engine) | 132,125 |
+| Unique tactics (mutation engine) | 181,731 |
 | Attack vectors | 77 |
 | Skills codified as data | 35 (1,941 checklist items) |
 | CVEs mined into the repo | 23,385 — see [CVE mining & update-db](CVE-mining-and-update-db.md) |
@@ -24,7 +24,7 @@ All counts are computed from the data files at startup, never hardcoded. Verify 
 - [Quickstart](Quickstart.md) — install and run your first audit in 3 commands.
 - [Commands](Commands.md) — the full command reference.
 - [Audit stages](Audit-stages.md) — the 4-stage pipeline, files, and result folders.
-- [CVE mining & update-db](CVE-mining-and-update-db.md) — the live corpus, tiers, and the real `update-db` command.
+- [CVE mining & update-db](CVE-mining-and-update-db.md) — the live corpus, tiers, and the real `update-db`.
 - [Lab setup](Lab-setup.md) — the local WordPress lab: check → install → verify → start.
 - [Settings](Settings.md) — severity focus, language, rate limit, auto-delete.
 - [Contributing](Contributing.md) — add audit knowledge as data, no Python needed.
